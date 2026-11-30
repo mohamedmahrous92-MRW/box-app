@@ -4,9 +4,11 @@
   "description": "تسجيل وتسكين وصرف الصناديق للمخزن",
   "lang": "ar",
   "dir": "rtl",
+  "id": "./",
   "start_url": "./",
   "scope": "./",
   "display": "standalone",
+  "orientation": "portrait",
   "background_color": "#c6c9cd",
   "theme_color": "#c6c9cd",
   "icons": [
