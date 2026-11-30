@@ -1,0 +1,17 @@
+{
+  "name": "تسكين الصناديق",
+  "short_name": "الصناديق",
+  "description": "تسجيل وتسكين وصرف الصناديق للمخزن",
+  "lang": "ar",
+  "dir": "rtl",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#c6c9cd",
+  "theme_color": "#c6c9cd",
+  "icons": [
+    { "src": "icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
+    { "src": "icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" },
+    { "src": "icon-maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  ]
+}
