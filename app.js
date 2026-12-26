@@ -322,15 +322,20 @@ function X2R({ ctx: t }) {
   });
 }
 /* ---------- credit line on the home and login screens ---------- */
+var BX_BUILD = "2026-12-27 00:55";
 var bxCredit = function () {
-  return (0, u.jsx)("p", {
+  return (0, u.jsxs)("p", {
     className: "bx-credit",
-    children: ["\u062a\u0637\u0648\u064a\u0631: ", (0, u.jsx)("b", { dir: "ltr", children: "Mr. Mohamed Mahrous" })]
+    children: [
+      "\u062a\u0637\u0648\u064a\u0631: ",
+      (0, u.jsx)("b", { dir: "ltr", children: "Mr. Mohamed Mahrous" }),
+      (0, u.jsx)("span", { className: "bx-build", dir: "ltr", children: BX_BUILD })
+    ]
   });
 };
 var W2base = W2;
 W2 = function (p) {
-  return (0, u.jsxs)(u.Fragment, { children: [(0, u.jsx)(bxAlerts, { ctx: p.ctx, go: p.go }), (0, u.jsx)(W2base, p), bxCredit()] });
+  return (0, u.jsxs)(u.Fragment, { children: [(0, u.jsx)(bxAlerts, { ctx: p.ctx, stats: p.stats, go: p.go }), (0, u.jsx)(W2base, p), bxCredit()] });
 };
 var H2base = H2;
 H2 = function (p) {
@@ -344,6 +349,22 @@ var K2base = K2;
 K2 = function (p) {
   return (0, u.jsxs)(u.Fragment, { children: [(0, u.jsx)(K2base, p), bxCredit()] });
 };
+/* ---------- keep installed phones on the current build ---------- */
+try {
+  if ("serviceWorker" in navigator) {
+    var bxHadController = !!navigator.serviceWorker.controller;
+    var bxReloading = false;
+    navigator.serviceWorker.addEventListener("controllerchange", function () {
+      if (!bxHadController || bxReloading) return;
+      bxReloading = true;
+      window.location.reload();
+    });
+    navigator.serviceWorker.register("./sw.js", { updateViaCache: "none" }).then(function (reg) {
+      if (reg && reg.update) reg.update();
+      if (reg && reg.waiting && reg.waiting.postMessage) reg.waiting.postMessage("bx-skip-waiting");
+    }).catch(function () {});
+  }
+} catch (e) {}
 X2 = X2N;
 window.addEventListener("resize", bxfFit);
 document.addEventListener("keydown", function (ev) { if (ev.key === "Escape") bxfClose(); });
@@ -366,9 +387,15 @@ function bxFullness(data) {
   }
   return out;
 }
-function bxAlertsData(data) {
+function bxAlertsData(data, stats) {
   var th = Fi(data), wait = [], hold = [], i, life = null;
-  try { life = C2(data).life; } catch (e) { life = null; }
+  if (stats && stats.ages) {
+    var al = bd(stats, th);
+    for (i = 0; i < al.nf.length; i++) if (!al.nf[i].location_id) wait.push({ b: { name: al.nf[i].name }, days: al.nf[i].days });
+    for (i = 0; i < al.hold.length; i++) hold.push({ b: { name: al.hold[i].name }, days: al.hold[i].days });
+    return { wait: wait, hold: hold, th: th };
+  }
+  try { life = C2(data.history || []).life; } catch (e) { life = null; }
   for (i = 0; i < data.boxes.length; i++) {
     var b = data.boxes[i];
     var rec = life ? life.get(String(b.name).toLowerCase()) : null;
@@ -387,8 +414,8 @@ function bxAlertsData(data) {
   hold.sort(function (x, y) { return y.days - x.days; });
   return { wait: wait, hold: hold, th: th };
 }
-function bxAlerts({ ctx: t, go: g }) {
-  var a = (0, w.useMemo)(function () { return bxAlertsData(t.data); }, [t.data]);
+function bxAlerts({ ctx: t, stats: st, go: g }) {
+  var a = (0, w.useMemo)(function () { return bxAlertsData(t.data, st); }, [t.data, st]);
   var st = (0, w.useState)(function () {
     try { return localStorage.getItem("bx_alert_day") === new Date().toDateString(); } catch (e) { return false; }
   });

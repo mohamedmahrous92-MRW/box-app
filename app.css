@@ -404,3 +404,10 @@ html.bx-preview #bx-print {
   min-width: 54px;
   text-align: end;
 }
+.bx-build {
+  font-size: 11px;
+  color: var(--ds-ink-2);
+  opacity: 0.75;
+  font-variant-numeric: tabular-nums;
+  margin-inline-start: 6px;
+}
