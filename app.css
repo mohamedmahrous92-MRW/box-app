@@ -329,3 +329,78 @@ html.bx-preview #bx-print {
   font-weight: 600;
   color: var(--ds-ink);
 }
+.bx-alertbar {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px 14px;
+  align-items: center;
+  margin: 0 0 14px;
+  padding: 12px 14px;
+  border-radius: 18px;
+  background: rgb(255 255 255 / 0.55);
+  border: 1px solid rgb(255 255 255 / 0.8);
+  border-inline-start: 4px solid var(--bx-red);
+}
+.bx-alertbar-t {
+  font-weight: 600;
+  font-size: 13px;
+  color: var(--ds-ink);
+}
+.bx-alertbar-l {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  font-size: 13px;
+  color: var(--ds-ink);
+}
+.bx-alertbar-l b {
+  font-variant-numeric: tabular-nums;
+}
+.bx-fill {
+  display: flex;
+  flex-direction: column;
+  gap: 9px;
+  margin-top: 6px;
+}
+.bx-fillrow {
+  display: grid;
+  grid-template-columns: minmax(52px, auto) 1fr auto auto;
+  gap: 10px;
+  align-items: center;
+  font-size: 13px;
+}
+.bx-fillname {
+  font-weight: 600;
+  color: var(--ds-ink);
+}
+.bx-fillbar {
+  display: block;
+  height: 10px;
+  border-radius: 6px;
+  background: rgb(20 33 61 / 0.12);
+  overflow: hidden;
+}
+.bx-fillbar i {
+  display: block;
+  height: 100%;
+  border-radius: 6px;
+  background: var(--bx-green);
+  transition: width 0.2s ease;
+}
+.bx-fillrow.is-busy .bx-fillbar i {
+  background: var(--bx-amber);
+}
+.bx-fillrow.is-full .bx-fillbar i {
+  background: var(--bx-red);
+}
+.bx-fillnum {
+  font-size: 12px;
+  color: var(--ds-ink-2);
+  font-variant-numeric: tabular-nums;
+}
+.bx-fillfree {
+  font-size: 12px;
+  color: var(--ds-ink-2);
+  min-width: 54px;
+  text-align: end;
+}

@@ -330,7 +330,15 @@ var bxCredit = function () {
 };
 var W2base = W2;
 W2 = function (p) {
-  return (0, u.jsxs)(u.Fragment, { children: [(0, u.jsx)(W2base, p), bxCredit()] });
+  return (0, u.jsxs)(u.Fragment, { children: [(0, u.jsx)(bxAlerts, { ctx: p.ctx, go: p.go }), (0, u.jsx)(W2base, p), bxCredit()] });
+};
+var H2base = H2;
+H2 = function (p) {
+  return (0, u.jsxs)(u.Fragment, { children: [(0, u.jsx)(H2base, p), (0, u.jsx)(bxFull, { ctx: p.ctx })] });
+};
+var G2base = G2;
+G2 = function (p) {
+  return (0, u.jsxs)(u.Fragment, { children: [(0, u.jsx)(G2base, p), (0, u.jsx)(bxScan, { ctx: p.ctx })] });
 };
 var K2base = K2;
 K2 = function (p) {
@@ -340,6 +348,265 @@ X2 = X2N;
 window.addEventListener("resize", bxfFit);
 document.addEventListener("keydown", function (ev) { if (ev.key === "Escape") bxfClose(); });
 /* ================= end extras ================= */
+
+/* ============ v7: alerts banner, location fullness, camera name scan ============ */
+function bxCap(l) {
+  return (l.rows_n || 0) * (l.cols_n || 0) * (l.max_stack || 1);
+}
+function bxFullness(data) {
+  var cap = {}, used = {}, i, out = [];
+  for (i = 0; i < data.locations.length; i++) cap[data.locations[i].id] = bxCap(data.locations[i]);
+  for (i = 0; i < data.boxes.length; i++) {
+    var b = data.boxes[i];
+    if (b.location_id) used[b.location_id] = (used[b.location_id] || 0) + 1;
+  }
+  for (i = 0; i < data.locations.length; i++) {
+    var l = data.locations[i], c = cap[l.id] || 0, u = used[l.id] || 0;
+    out.push({ loc: l, cap: c, used: u, free: Math.max(0, c - u), pct: c ? Math.round((u * 100) / c) : 0 });
+  }
+  return out;
+}
+function bxAlertsData(data) {
+  var th = Fi(data), wait = [], hold = [], i, life = null;
+  try { life = C2(data).life; } catch (e) { life = null; }
+  for (i = 0; i < data.boxes.length; i++) {
+    var b = data.boxes[i];
+    var rec = life ? life.get(String(b.name).toLowerCase()) : null;
+    var nfSince = rec && rec.nfSince ? rec.nfSince : b.received_at;
+    var holdSince = rec && rec.holdSince ? rec.holdSince : b.received_at;
+    if (!b.location_id) {
+      var d1 = bxfDays(nfSince);
+      if (d1 >= th.nf) wait.push({ b: b, days: d1 });
+    }
+    if (b.status === va) {
+      var d2 = bxfDays(holdSince);
+      if (d2 >= th.hold) hold.push({ b: b, days: d2 });
+    }
+  }
+  wait.sort(function (x, y) { return y.days - x.days; });
+  hold.sort(function (x, y) { return y.days - x.days; });
+  return { wait: wait, hold: hold, th: th };
+}
+function bxAlerts({ ctx: t, go: g }) {
+  var a = (0, w.useMemo)(function () { return bxAlertsData(t.data); }, [t.data]);
+  var st = (0, w.useState)(function () {
+    try { return localStorage.getItem("bx_alert_day") === new Date().toDateString(); } catch (e) { return false; }
+  });
+  var hidden = st[0], setHidden = st[1];
+  if (hidden || (!a.wait.length && !a.hold.length)) return null;
+  var dismiss = function () {
+    try { localStorage.setItem("bx_alert_day", new Date().toDateString()); } catch (e) {}
+    setHidden(true);
+  };
+  return (0, u.jsxs)("div", {
+    className: "bx-alertbar",
+    role: "status",
+    children: [
+      (0, u.jsx)("span", { className: "bx-alertbar-t", children: "تنبيهات اليوم" }),
+      (0, u.jsxs)("div", { className: "bx-alertbar-l", children: [
+        a.wait.length > 0 && (0, u.jsxs)("span", { children: ["\u26a0 ", (0, u.jsx)("b", { children: a.wait.length }), " صندوق بانتظار التسكين أكثر من ", a.th.nf, " يومًا"] }),
+        a.hold.length > 0 && (0, u.jsxs)("span", { children: ["\u26a0 ", (0, u.jsx)("b", { children: a.hold.length }), " صندوق HOLD أكثر من ", a.th.hold, " يومًا"] })
+      ] }),
+      (0, u.jsxs)("div", { className: "bx-actions", children: [
+        (0, u.jsx)(T, { compact: !0, variant: "secondary", onClick: function () { g && g("boxes"); }, children: "اعرض الصناديق" }),
+        (0, u.jsx)(T, { compact: !0, variant: "ghost", onClick: dismiss, children: "تم" })
+      ] })
+    ]
+  });
+}
+function bxFull({ ctx: t }) {
+  var rows = (0, w.useMemo)(function () {
+    return bxFullness(t.data).sort(function (a, b) { return b.free - a.free || N2(a.loc.name, b.loc.name); });
+  }, [t.data]);
+  var totalFree = 0, i;
+  for (i = 0; i < rows.length; i++) totalFree += rows[i].free;
+  if (!rows.length) return null;
+  return (0, u.jsx)(kt, {
+    label: "امتلاء المواقع",
+    heading: !0,
+    children: (0, u.jsxs)(u.Fragment, {
+      children: [
+        (0, u.jsx)("p", { className: "bx-muted", children: ["الأماكن الفارغة المتاحة الآن: " + totalFree + " صندوقًا. الأكثر فراغًا أولًا."] }),
+        (0, u.jsx)("div", { className: "bx-fill", children: rows.map(function (r) {
+          var tone = r.pct >= 90 ? "is-full" : r.pct >= 70 ? "is-busy" : "is-free";
+          return (0, u.jsxs)("div", { className: "bx-fillrow " + tone, children: [
+            (0, u.jsx)("span", { className: "bx-fillname", children: (0, u.jsx)("bdi", { children: r.loc.name }) }),
+            (0, u.jsxs)("span", { className: "bx-fillbar", children: [
+              (0, u.jsx)("i", { style: { width: Math.min(100, r.pct) + "%" } })
+            ] }),
+            (0, u.jsxs)("span", { className: "bx-fillnum", children: [r.used + "/" + r.cap] }),
+            (0, u.jsxs)("span", { className: "bx-fillfree", children: [r.free > 0 ? r.free + " فارغ" : "ممتلئ"] })
+          ] }, r.loc.id);
+        }) })
+      ]
+    })
+  });
+}
+/* ---------- camera: read the box name from a photo ---------- */
+var BX_TESS_JS = "https://cdn.jsdelivr.net/npm/tesseract.js@5.1.1/dist/tesseract.min.js";
+var BX_TESS_WORKER = "https://cdn.jsdelivr.net/npm/tesseract.js@5.1.1/dist/worker.min.js";
+var BX_TESS_CORE = "https://cdn.jsdelivr.net/npm/tesseract.js-core@5.1.1/";
+var BX_TESS_LANG = "https://tessdata.projectnaptha.com/4.0.0";
+function bxLoadScript(src) {
+  return new Promise(function (res, rej) {
+    var ex = document.querySelector('script[data-bx="' + src + '"]');
+    if (ex) { ex.addEventListener("load", function () { res(); }); if (window.Tesseract) res(); return; }
+    var s = document.createElement("script");
+    s.src = src;
+    s.async = true;
+    s.setAttribute("data-bx", src);
+    s.onload = function () { res(); };
+    s.onerror = function () { rej(new Error("load_failed")); };
+    document.head.appendChild(s);
+  });
+}
+function bxCleanRead(raw) {
+  var up = String(raw || "").toUpperCase().replace(/[^A-Z0-9\- ]+/g, " ").replace(/\s+/g, " ").trim();
+  var toks = up.split(" ");
+  var best = "", i;
+  for (i = 0; i < toks.length; i++) {
+    var t = toks[i].replace(/^[-]+|[-]+$/g, "");
+    if (t.length > best.length) best = t;
+  }
+  if (/\d/.test(best) && best.length >= 4) return best;
+  return best || up;
+}
+function bxScaleImage(file) {
+  return new Promise(function (res, rej) {
+    var fr = new FileReader();
+    fr.onerror = function () { rej(new Error("read_failed")); };
+    fr.onload = function () {
+      var img = new Image();
+      img.onerror = function () { rej(new Error("image_failed")); };
+      img.onload = function () {
+        var max = 1500, w = img.width, h = img.height;
+        var s = Math.min(1, max / Math.max(w, h));
+        var cv = document.createElement("canvas");
+        cv.width = Math.round(w * s);
+        cv.height = Math.round(h * s);
+        var cx = cv.getContext("2d");
+        cx.drawImage(img, 0, 0, cv.width, cv.height);
+        try {
+          res({ dataUrl: cv.toDataURL("image/jpeg", 0.85), width: cv.width, height: cv.height });
+        } catch (e) { rej(e); }
+      };
+      img.src = fr.result;
+    };
+    fr.readAsDataURL(file);
+  });
+}
+function bxScan({ ctx: t }) {
+  var sImg = (0, w.useState)("");
+  var img = sImg[0], setImg = sImg[1];
+  var sName = (0, w.useState)("");
+  var name = sName[0], setName = sName[1];
+  var sBusy = (0, w.useState)("");
+  var busy = sBusy[0], setBusy = sBusy[1];
+  var sMsg = (0, w.useState)(null);
+  var msg = sMsg[0], setMsg = sMsg[1];
+  var sLoc = (0, w.useState)("");
+  var locId = sLoc[0], setLocId = sLoc[1];
+  var sConf = (0, w.useState)(null);
+  var conf = sConf[0], setConf = sConf[1];
+  var sFind = (0, w.useState)(null);
+  var found = sFind[0], setFound = sFind[1];
+  var full = (0, w.useMemo)(function () { return bxFullness(t.data); }, [t.data]);
+  var locs = t.data.locations;
+  var match = (0, w.useMemo)(function () {
+    var q = name.trim().toLowerCase();
+    if (!q) return null;
+    var i, list = t.data.boxes;
+    for (i = 0; i < list.length; i++) if (list[i].name.toLowerCase() === q) return list[i];
+    for (i = 0; i < list.length; i++) if (list[i].name.toLowerCase().indexOf(q) === 0) return list[i];
+    return null;
+  }, [name, t.data.boxes]);
+  var read = async function (file) {
+    if (!file) return;
+    setMsg(null); setFound(null); setConf(null); setBusy("image");
+    try {
+      var sc = await bxScaleImage(file);
+      setImg(sc.dataUrl);
+      setBusy("ocr");
+      await bxLoadScript(BX_TESS_JS);
+      if (!window.Tesseract) throw new Error("no_tesseract");
+      var worker = await window.Tesseract.createWorker("eng", 1, {
+        workerPath: BX_TESS_WORKER,
+        corePath: BX_TESS_CORE,
+        langPath: BX_TESS_LANG
+      });
+      try {
+        await worker.setParameters({ tessedit_char_whitelist: "ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789-", preserve_interword_spaces: "1" });
+        var out = await worker.recognize(sc.dataUrl);
+        var txt = out && out.data ? out.data.text : "";
+        var c = out && out.data && typeof out.data.confidence === "number" ? Math.round(out.data.confidence) : null;
+        var cleaned = bxCleanRead(txt);
+        setConf(c);
+        setName(cleaned);
+        if (!cleaned) setMsg({ bad: !0, t: "لم أقرأ اسمًا واضحًا. صوّر الاسم عن قرب وبإضاءة أفضل، أو اكتبه بيدك." });
+      } finally {
+        try { await worker.terminate(); } catch (e) {}
+      }
+    } catch (e) {
+      setMsg({ bad: !0, t: "تعذّرت قراءة الصورة. تأكد من الاتصال بالإنترنت أول مرة، أو اكتب الاسم بيدك." });
+    }
+    setBusy("");
+  };
+  var submit = async function () {
+    var nm = name.trim();
+    if (!nm) return;
+    setMsg(null);
+    var ok = await t.run("bx_receive", { p_name: nm, p_status: Pe, p_note: "" }, "تم تسجيل الصندوق");
+    if (!ok) return;
+    if (locId) {
+      await t.run("bx_place", { p_boxname: nm, p_loc: locId, p_row: 1, p_col: 1 }, "تم التسجيل والتسكين");
+    }
+    setImg(""); setName(""); setConf(null); setLocId("");
+  };
+  var cur = null, i;
+  for (i = 0; i < locs.length; i++) if (locs[i].id === locId) cur = locs[i];
+  var capOf = function (id) {
+    for (var k = 0; k < full.length; k++) if (full[k].loc.id === id) return full[k];
+    return null;
+  };
+  return (0, u.jsx)(kt, {
+    label: "قراءة اسم الصندوق من صورة",
+    heading: !0,
+    children: (0, u.jsxs)("div", { className: "bx-form", children: [
+      (0, u.jsx)("p", { className: "bx-muted", children: "صوّر اسم الصندوق، والتطبيق يقراه ويعرضه لك قبل التسجيل. تقدر تعدّله أو تكتبه بيدك." }),
+      (0, u.jsx)("input", {
+        className: "file-field",
+        type: "file",
+        accept: "image/*",
+        capture: "environment",
+        onChange: function (e) { var f = e.target.files && e.target.files[0]; e.target.value = ""; read(f); }
+      }),
+      busy && (0, u.jsx)("p", { className: "bx-ok", role: "status", children: busy === "ocr" ? "جارٍ قراءة الاسم..." : "جارٍ تجهيز الصورة..." }),
+      img && (0, u.jsx)("div", { className: "bx-photos", children: (0, u.jsx)("div", { className: "bx-photo", children: (0, u.jsx)("img", { src: img, alt: "صورة الصندوق" }) }) }),
+      conf !== null && (0, u.jsxs)("p", { className: "bx-muted", children: ["دقة القراءة: ", conf, "%"] }),
+      (0, u.jsxs)("label", { className: "bx-label", children: [
+        "اسم الصندوق (راجعه قبل التسجيل)",
+        (0, u.jsx)("input", { className: "file-field", dir: "ltr", value: name, onChange: function (e) { setName(e.target.value); } })
+      ] }),
+      match && (0, u.jsxs)("p", { className: "bx-hint", children: ["هذا الصندوق مسجّل بالفعل: ", (0, u.jsx)("b", { dir: "ltr", children: match.name }), " — ", (0, u.jsx)("bdi", { children: _0(match, t.data.locations) })] }),
+      (0, u.jsx)("div", { className: "bx-label", children: [
+        "تسكين فوري (اختياري)",
+        (0, u.jsx)("div", { className: "bx-chips", children: locs.map(function (l) {
+          var f = capOf(l.id);
+          return (0, u.jsxs)(T, {
+            compact: !0, variant: "secondary", selected: locId === l.id,
+            onClick: function () { setLocId(locId === l.id ? "" : l.id); },
+            children: [l.name, (0, u.jsx)("span", { className: "bx-fc", children: f ? f.free + " فارغ" : "-" })]
+          }, l.id);
+        }) })
+      ] }),
+      msg && (0, u.jsx)("p", { className: msg.bad ? "bx-error" : "bx-ok", role: "status", children: msg.t }),
+      (0, u.jsxs)("div", { className: "bx-actions", children: [
+        (0, u.jsx)(T, { compact: !0, variant: "primary", disabled: t.busy || busy || !name.trim(), onClick: submit, children: cur ? "سجّل وسكّن في " + cur.name : "سجّل الصندوق" }),
+        (name || img) && (0, u.jsx)(T, { compact: !0, variant: "ghost", onClick: function () { setImg(""); setName(""); setConf(null); setLocId(""); setMsg(null); }, children: "إلغاء" })
+      ] })
+    ] })
+  });
+}
 
 (0,z0.createRoot)(document.getElementById("root")).render((0,A0.jsx)(T0,{}));"serviceWorker"in navigator&&window.addEventListener("load",()=>{navigator.serviceWorker.register("./sw.js").catch(()=>{})});})();
 /*! Bundled license information:
