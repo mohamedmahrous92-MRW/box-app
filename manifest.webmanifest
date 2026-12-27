@@ -1,6 +1,6 @@
 {
-  "name": "تسكين الصناديق",
-  "short_name": "الصناديق",
+  "name": "NERIC-HRC Box",
+  "short_name": "NERIC-HRC",
   "description": "تسجيل وتسكين وصرف الصناديق للمخزن",
   "lang": "ar",
   "dir": "rtl",
@@ -17,3 +17,5 @@
     { "src": "icon-maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
   ]
 }
+
+

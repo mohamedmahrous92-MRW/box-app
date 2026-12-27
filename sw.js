@@ -1,5 +1,5 @@
 // Offline shell: the app files are cached; data calls (Supabase) always go to the network.
-const VERSION = '202612270710';
+const VERSION = '202612270820';
 const CACHE = 'boxapp-' + VERSION;
 const SHELL = ['./', './index.html', './app.js', './app.css', './manifest.webmanifest', './icon-192.png', './icon-512.png', './icon-180.png', './logo-dark.png', './logo-light.png'];
 self.addEventListener('install', e => { e.waitUntil(caches.open(CACHE).then(c => c.addAll(SHELL)).then(() => self.skipWaiting())); });
