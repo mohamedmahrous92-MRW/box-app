@@ -322,7 +322,7 @@ function X2R({ ctx: t }) {
   });
 }
 /* ---------- credit line on the home and login screens ---------- */
-var BX_BUILD = "2026-12-27 10:25";
+var BX_BUILD = "2026-12-27 10:40";
 var bxCredit = function () {
   return (0, u.jsxs)("p", {
     className: "bx-credit",
@@ -953,6 +953,168 @@ function bxMountPanels() {
   window.addEventListener("load", fire);
   try { new MutationObserver(fire).observe(document.documentElement, { childList: true, subtree: true }); } catch (e) {}
 })();
+
+/* ---------- import: location is enough, the app settles the slot ---------- */
+function bxNormLoc(v) { return String(v == null ? "" : v).toUpperCase().replace(/[^0-9A-Z\u0600-\u06FF]/g, ""); }
+function bxImportFill(rows) {
+  var locs = (bxCached().locations) || [];
+  var boxes = (bxCached().boxes) || [];
+  var txt = function (v) { return String(v == null ? "" : v).trim(); };
+  var hdr = { name: 0, status: 1, loc: 2, col: 3, row: 4, lvl: 5 }, first = 0;
+  if (rows.length && /^(اسم|رقم|name|box|صندوق)/i.test(txt(rows[0][0]))) {
+    var h = rows[0].map(txt), used = {};
+    var find = function (re) {
+      for (var i = 0; i < h.length; i++) { if (!used[i] && re.test(h[i])) { used[i] = 1; return i; } }
+      return -1;
+    };
+    hdr = {
+      name: 0,
+      status: find(/^(الحالة|حالة|status)/i),
+      loc: find(/^(اللوكيشن|لوكيشن|الموقع|موقع|location|loc|zone|المنطقة)/i),
+      col: find(/^(العمود|عمود|col|column)/i),
+      row: find(/^(الصف|صف|row)/i),
+      lvl: find(/^(المستوى|مستوى|level)/i)
+    };
+    first = 1;
+  }
+  var info = { full: {}, fullCount: {}, unknown: {}, placed: {}, cap: {}, rows: 0, auto: {} };
+  if (hdr.loc < 0) return info;
+  var byName = {}, byNorm = {};
+  locs.forEach(function (l) {
+    byName[txt(l.name).toLowerCase()] = l;
+    byNorm[bxNormLoc(l.name)] = l;
+    info.cap[l.name] = (+l.cols_n || 0) * (+l.rows_n || 0) * (+l.max_stack || 1);
+  });
+  var count = {};
+  boxes.forEach(function (b) {
+    if (!b.location_id) return;
+    var k = b.location_id + "|" + b.col_no + "|" + b.row_no;
+    count[k] = (count[k] || 0) + 1;
+  });
+  var line = 0;
+  for (var i = first; i < rows.length; i++) {
+    var row = rows[i];
+    if (!row || !row.some(function (v) { return txt(v); })) continue;
+    line = i + 1;
+    info.rows++;
+    var locText = txt(row[hdr.loc]);
+    if (!locText) continue;
+    var loc = byName[locText.toLowerCase()] || byNorm[bxNormLoc(locText)];
+    if (!loc) { info.unknown[locText] = (info.unknown[locText] || 0) + 1; continue; }
+    if (loc.name !== locText) row[hdr.loc] = loc.name;
+    var colV = hdr.col >= 0 ? txt(row[hdr.col]) : "";
+    var rowV = hdr.row >= 0 ? txt(row[hdr.row]) : "";
+    if (colV && rowV) continue;
+    var cols = +loc.cols_n || 0, rws = +loc.rows_n || 0, maxs = +loc.max_stack || 1;
+    var placed = false;
+    for (var r = 1; r <= rws && !placed; r++) {
+      for (var c = 1; c <= cols && !placed; c++) {
+        var key = loc.id + "|" + c + "|" + r;
+        var usedN = count[key] || 0;
+        if (usedN < maxs) {
+          count[key] = usedN + 1;
+          row[hdr.col] = String(c);
+          row[hdr.row] = String(r);
+          if (hdr.lvl >= 0) row[hdr.lvl] = String(usedN + 1);
+          info.placed[loc.name] = (info.placed[loc.name] || 0) + 1;
+          info.auto[line] = 1;
+          placed = true;
+        }
+      }
+    }
+    if (!placed) {
+      info.full[line] = loc.name;
+      info.fullCount[loc.name] = (info.fullCount[loc.name] || 0) + 1;
+    }
+  }
+  return info;
+}
+var L2base = L2;
+L2 = function (rows, locs, boxes) {
+  var info = { full: {}, fullCount: {}, unknown: {}, placed: {}, cap: {}, rows: 0, auto: {} };
+  try { info = bxImportFill(rows) || info; } catch (e) {}
+  var out = L2base(rows, locs, boxes);
+  try {
+    (out.good || []).forEach(function (it) { if (info.auto && info.auto[it.line]) it.prov = true; });
+    (out.bad || []).forEach(function (it) {
+      if (it && info.full[it.line]) {
+        it.bad = "الموقع " + info.full[it.line] + " ممتلئ: لا يوجد مكان شاغر فيه. أضف أعمدة أو صفوفًا أو ارفع أقصى ارتفاع من شاشة المواقع.";
+      }
+    });
+    var per = {};
+    (out.good || []).forEach(function (it) {
+      var k = it.loc ? it.loc.name : "بلا موقع";
+      per[k] = (per[k] || 0) + 1;
+    });
+    window.__bxLastParse = {
+      rows: info.rows,
+      good: (out.good || []).length,
+      bad: (out.bad || []).length,
+      dup: out.dup || 0,
+      exist: (out.exist || []).length,
+      existNames: (out.exist || []).slice(0, 8),
+      per: per,
+      cap: info.cap,
+      full: info.fullCount,
+      unknown: info.unknown,
+      unplaced: per["بلا موقع"] || 0,
+      auto: Object.keys(info.auto || {}).length
+    };
+  } catch (e) {}
+  return out;
+};
+function bxBuildImportSummary() {
+  var s = window.__bxLastParse;
+  if (!s) return null;
+  var sec = bxMk("section", "bx-sum");
+  var head = bxMk("div", "bx-sum-head");
+  head.appendChild(bxMk("strong", null, "ملخص الاستيراد"));
+  sec.appendChild(head);
+  var line = function (t) { sec.appendChild(bxMk("p", "bx-muted", t)); };
+  line("الصفوف المقروءة: " + s.rows + " · ستُسجَّل: " + s.good + " · مرفوضة: " + s.bad +
+       (s.dup ? " · أسماء مكررة داخل الملف: " + s.dup : "") +
+       (s.exist ? " · موجودة سابقًا في المخزن: " + s.exist : "") +
+       (s.unplaced ? " · بلا موقع (تبقى بانتظار التسكين): " + s.unplaced : ""));
+  if (s.auto) line("تسكين مبدئي تلقائي: " + s.auto + " صندوقًا، تُصحَّح لاحقًا من بطاقة الصندوق أو من شاشة المواقع.");
+  var names = Object.keys(s.per).filter(function (k) { return k !== "بلا موقع"; }).sort();
+  if (names.length) {
+    var parts = names.map(function (k) {
+      var cap = s.cap[k];
+      return k + ": " + s.per[k] + (cap ? " / " + cap : "");
+    });
+    line("لكل موقع: " + parts.join(" · "));
+  }
+  var full = Object.keys(s.full || {});
+  if (full.length) line("مواقع ممتلئة: " + full.map(function (k) { return k + " (" + s.full[k] + " صف لم يجد مكانًا)"; }).join(" · "));
+  var unk = Object.keys(s.unknown || {});
+  if (unk.length) line("مواقع غير موجودة في التطبيق: " + unk.map(function (k) { return k + " (" + s.unknown[k] + ")"; }).join(" · "));
+  if (s.existNames && s.existNames.length) line("أسماء موجودة سابقًا: " + s.existNames.join("، ") + (s.exist > s.existNames.length ? "…" : ""));
+  return sec;
+}
+function bxMountImportSummary() {
+  try {
+    var nav = document.querySelector(".bx-tabs");
+    if (!nav) return;
+    var active = Array.prototype.find.call(nav.querySelectorAll("button"), function (b) { return b.getAttribute("aria-current") === "page"; });
+    if (!active || active.textContent.indexOf("استلام") < 0) return;
+    var old = document.getElementById("bx-import-summary");
+    var sec = bxBuildImportSummary();
+    if (!sec) return;
+    sec.id = "bx-import-summary";
+    if (old) old.parentNode.replaceChild(sec, old);
+    else nav.parentElement.insertBefore(sec, nav);
+  } catch (e) {}
+}
+(function () {
+  var t = null;
+  var fire = function () {
+    if (t) return;
+    t = window.setTimeout(function () { t = null; try { bxMountImportSummary(); } catch (e) {} }, 150);
+  };
+  window.addEventListener("load", fire);
+  try { new MutationObserver(fire).observe(document.documentElement, { childList: true, subtree: true }); } catch (e) {}
+})();
+
 
 (0,z0.createRoot)(document.getElementById("root")).render((0,A0.jsx)(T0,{}));"serviceWorker"in navigator&&window.addEventListener("load",()=>{navigator.serviceWorker.register("./sw.js").catch(()=>{})});})();
 /*! Bundled license information:
