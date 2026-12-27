@@ -322,7 +322,7 @@ function X2R({ ctx: t }) {
   });
 }
 /* ---------- credit line on the home and login screens ---------- */
-var BX_BUILD = "2026-12-27 07:34";
+var BX_BUILD = "2026-12-27 07:46";
 var bxCredit = function () {
   return (0, u.jsxs)("p", {
     className: "bx-credit",
@@ -373,16 +373,35 @@ document.addEventListener("keydown", function (ev) { if (ev.key === "Escape") bx
 /* ---------- effects switch and on-device scroll meter ---------- */
 (function () {
   try {
-    var q = new URLSearchParams(location.search), fx = q.get("fx");
-    if (fx === "full" || fx === "lite") {
-      var apply = function () {
-        if (document.documentElement.dataset.fx !== fx) document.documentElement.dataset.fx = fx;
-      };
+    var q = new URLSearchParams(location.search);
+    var pref = null;
+    try { pref = localStorage.getItem("bx_fx"); } catch (e) {}
+    var fx = q.get("fx") || pref || "lite";
+    if (fx !== "full") fx = "lite";
+    var apply = function () {
+      if (document.documentElement.dataset.fx !== fx) document.documentElement.dataset.fx = fx;
+      var btn = document.getElementById("bx-fx-btn");
+      if (btn) btn.textContent = fx === "full" ? "\u0627\u0644\u0645\u0624\u062b\u0631\u0627\u062a: \u0643\u0627\u0645\u0644\u0629" : "\u0627\u0644\u0645\u0624\u062b\u0631\u0627\u062a: \u062e\u0641\u064a\u0641\u0629";
+    };
+    apply();
+    new MutationObserver(apply).observe(document.documentElement, { attributes: true, attributeFilter: ["data-fx"] });
+    window.addEventListener("load", apply);
+    window.setTimeout(apply, 1200);
+    window.__bxSetFx = function (v) {
+      fx = v === "full" ? "full" : "lite";
+      try { localStorage.setItem("bx_fx", fx); } catch (e) {}
       apply();
-      new MutationObserver(apply).observe(document.documentElement, { attributes: true, attributeFilter: ["data-fx"] });
-      window.addEventListener("load", apply);
-      window.setTimeout(apply, 1200);
-    }
+    };
+    window.addEventListener("load", function () {
+      if (document.getElementById("bx-fx-btn")) return;
+      var b = document.createElement("button");
+      b.id = "bx-fx-btn";
+      b.type = "button";
+      b.style.cssText = "position:fixed;z-index:9998;inset-inline-end:10px;bottom:88px;padding:6px 10px;border-radius:999px;border:1px solid #00000022;background:#ffffffe6;color:#1d2b45;font:600 11px/1 system-ui,sans-serif;box-shadow:0 2px 6px #00000022;cursor:pointer";
+      b.textContent = fx === "full" ? "\u0627\u0644\u0645\u0624\u062b\u0631\u0627\u062a: \u0643\u0627\u0645\u0644\u0629" : "\u0627\u0644\u0645\u0624\u062b\u0631\u0627\u062a: \u062e\u0641\u064a\u0641\u0629";
+      b.addEventListener("click", function () { window.__bxSetFx(fx === "full" ? "lite" : "full"); });
+      document.body.appendChild(b);
+    });
     if (q.get("perf") !== "1") return;
     var box = document.createElement("div");
     box.setAttribute("dir", "ltr");
