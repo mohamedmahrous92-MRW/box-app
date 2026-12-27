@@ -322,7 +322,7 @@ function X2R({ ctx: t }) {
   });
 }
 /* ---------- credit line on the home and login screens ---------- */
-var BX_BUILD = "2026-12-27 00:55";
+var BX_BUILD = "2026-12-27 07:12";
 var bxCredit = function () {
   return (0, u.jsxs)("p", {
     className: "bx-credit",
