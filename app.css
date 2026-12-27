@@ -411,3 +411,10 @@ html.bx-preview #bx-print {
   font-variant-numeric: tabular-nums;
   margin-inline-start: 6px;
 }
+
+/* ---- smooth scrolling on mid-range phones: keep the glass feel, stop paying for it on every card ---- */
+.bx-box,.bx-sum,.bx-res,.bx-legend,.bx-gridwrap,.ui-callout,.gl-panel,.gl-tile{backdrop-filter:none!important;-webkit-backdrop-filter:none!important;box-shadow:0 1px 2px rgb(40 70 110 / .1),0 6px 14px rgb(40 70 110 / .08)!important}
+.bx-box,.bx-sum,.bx-res,.bx-legend,.bx-gridwrap,.ui-callout,.gl-panel,.gl-tile{background:rgb(255 255 255 / .9)}
+html[data-theme=dark] .bx-box,html[data-theme=dark] .bx-sum,html[data-theme=dark] .bx-res,html[data-theme=dark] .bx-legend,html[data-theme=dark] .bx-gridwrap,html[data-theme=dark] .ui-callout,html[data-theme=dark] .gl-panel,html[data-theme=dark] .gl-tile{background:rgb(24 28 36 / .92)}
+.bx-box.st-hd{background:linear-gradient(90deg,rgb(255 255 255 / .58),rgb(253 220 220 / .74))}
+.bx-box{contain:layout style}

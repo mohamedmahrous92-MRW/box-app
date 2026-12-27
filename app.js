@@ -370,6 +370,47 @@ window.addEventListener("resize", bxfFit);
 document.addEventListener("keydown", function (ev) { if (ev.key === "Escape") bxfClose(); });
 /* ================= end extras ================= */
 
+/* ---------- effects switch and on-device scroll meter ---------- */
+(function () {
+  try {
+    var q = new URLSearchParams(location.search), fx = q.get("fx");
+    if (fx === "full" || fx === "lite") {
+      var apply = function () {
+        if (document.documentElement.dataset.fx !== fx) document.documentElement.dataset.fx = fx;
+      };
+      apply();
+      new MutationObserver(apply).observe(document.documentElement, { attributes: true, attributeFilter: ["data-fx"] });
+      window.addEventListener("load", apply);
+      window.setTimeout(apply, 1200);
+    }
+    if (q.get("perf") !== "1") return;
+    var box = document.createElement("div");
+    box.setAttribute("dir", "ltr");
+    box.style.cssText = "position:fixed;z-index:99999;inset-inline-start:8px;bottom:8px;background:#111c;color:#fff;font:600 12px/1.35 ui-monospace,monospace;padding:6px 8px;border-radius:8px;pointer-events:none;white-space:pre";
+    box.textContent = "fps —";
+    var last = 0, frames = 0, worst = 0, slow = 0, win = [];
+    function tick(t) {
+      if (last) {
+        var d = t - last;
+        frames++; if (d > worst) worst = d; if (d > 32) slow++;
+        win.push(d);
+      }
+      last = t;
+      requestAnimationFrame(tick);
+    }
+    requestAnimationFrame(tick);
+    window.setInterval(function () {
+      var n = win.length, sum = 0, over = 0, w = 0;
+      for (var i = 0; i < n; i++) { sum += win[i]; if (win[i] > 32) over++; if (win[i] > w) w = win[i]; }
+      win = [];
+      var fps = n ? Math.round(1000 / (sum / n)) : 0;
+      box.textContent = "fps " + fps + "\n>32ms " + (n ? Math.round(100 * over / n) : 0) + "%\nworst " + Math.round(w) + "ms";
+      box.style.background = fps >= 50 ? "#126b2aee" : fps >= 35 ? "#8a5a00ee" : "#8f1414ee";
+    }, 700);
+    document.body.appendChild(box);
+  } catch (e) {}
+})();
+
 /* ============ v7: alerts banner, location fullness, camera name scan ============ */
 function bxCap(l) {
   return (l.rows_n || 0) * (l.cols_n || 0) * (l.max_stack || 1);
