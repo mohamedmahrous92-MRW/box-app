@@ -635,6 +635,49 @@ function bxScan({ ctx: t }) {
   });
 }
 
+/* ---------- keep the app light as the data grows ---------- */
+function bxInstallRefreshTuning() {
+  var si = window.setInterval;
+  if (!si || si.__bx) return;
+  var wrapped = function (fn, ms) {
+    if (ms !== 8000 || typeof fn !== "function") return si.apply(window, arguments);
+    var tick = function () {
+      if (document.hidden) return;
+      try { fn(); } catch (e) {}
+    };
+    var id = si.call(window, tick, 60000);
+    document.addEventListener("visibilitychange", function () {
+      if (!document.hidden) tick();
+    });
+    return id;
+  };
+  wrapped.__bx = true;
+  window.setInterval = wrapped;
+}
+bxInstallRefreshTuning();
+
+var Z2base = Z2;
+Z2 = function (p) {
+  var st = (0, w.useState)(300);
+  var n = st[0], setN = st[1];
+  var all = (p.ctx.data && p.ctx.data.history) || [];
+  var newestFirst = all.slice().sort(function (a, b) {
+    var x = String(a.at || ""), y = String(b.at || "");
+    return x < y ? 1 : x > y ? -1 : 0;
+  });
+  var shown = newestFirst.slice(0, n);
+  var ctx2 = Object.assign({}, p.ctx, { data: Object.assign({}, p.ctx.data, { history: shown }) });
+  return (0, u.jsxs)(u.Fragment, {
+    children: [
+      (0, u.jsx)(Z2base, Object.assign({}, p, { ctx: ctx2 })),
+      all.length > n && (0, u.jsx)("div", { className: "bx-actions", children: (0, u.jsx)(T, {
+        compact: !0, variant: "secondary", onClick: function () { setN(n + 300); },
+        children: "عرض حركات أقدم (" + (all.length - n) + " متبقية)"
+      }) })
+    ]
+  });
+};
+
 (0,z0.createRoot)(document.getElementById("root")).render((0,A0.jsx)(T0,{}));"serviceWorker"in navigator&&window.addEventListener("load",()=>{navigator.serviceWorker.register("./sw.js").catch(()=>{})});})();
 /*! Bundled license information:
 
